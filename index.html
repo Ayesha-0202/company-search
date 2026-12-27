@@ -4,33 +4,51 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Company search</title>
-  <style>
-    :root { --accent: #1d4ed8; --grey: #5b6472; --line: #dde1e7; }
+    <style>
     * { box-sizing: border-box; }
-    body { margin: 0; background: #f6f7f9; color: #14181f; font: 16px/1.5 system-ui, sans-serif; }
-    main { max-width: 720px; margin: 0 auto; padding: 32px 16px; }
-    h1 { margin: 0; font-size: 28px; }
-    .intro, #status, .details { color: var(--grey); }
-    input, select { font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: white; }
-    input { width: 100%; border-color: var(--accent); }
-    .filters { display: flex; gap: 8px; margin-top: 8px; }
-    select { flex: 1; min-width: 0; }
-    #warning { background: #fff3cd; border: 1px solid #f0d58a; border-radius: 8px; padding: 12px; }
+    body { margin: 0; background: #fcfcfd; color: #1c1f26; font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 72px 16px 32px; }
+    .hero { text-align: center; }
+    h1 { font-size: clamp(30px, 6vw, 48px); line-height: 1.2; margin: 0 0 12px; }
+    h1 span { color: #4a6cd4; }
+    .icons { font-size: 28px; opacity: .5; letter-spacing: 40px; }
+    .intro, #status, .details { color: #5b6472; }
+    input, select, button { font: inherit; border: 0; background: white; padding: 12px; }
+    .bar { display: flex; gap: 4px; padding: 6px; margin-top: 28px; background: white; border: 1px solid #b9bfca; border-radius: 12px; }
+    .bar input { flex: 1; min-width: 0; }
+    .bar select { border-left: 1px solid #dde1e7; }
+    button { background: #1c1f26; color: white; border-radius: 8px; padding: 10px 22px; cursor: pointer; }
+    .more { text-align: right; }
+    .more select { background: transparent; color: #4a6cd4; padding: 8px 0; }
+    #status, #warning { text-align: center; }
+    #status:empty { display: none; }
+    #warning { background: #fff3cd; border-radius: 8px; padding: 12px; }
     ul { list-style: none; padding: 0; }
-    li { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 10px; overflow-wrap: anywhere; }
+    li { background: white; border: 1px solid #dde1e7; border-radius: 10px; padding: 16px; margin-bottom: 10px; overflow-wrap: anywhere; }
     .name { font-weight: 600; font-size: 18px; }
-    .why { color: var(--accent); font-size: 14px; }
+    .why { color: #4a6cd4; font-size: 14px; }
     .status { display: inline-block; padding: 0 8px; border-radius: 99px; background: #fdecec; color: #9b1c1c; font-size: 14px; }
     .status.Active { background: #e5f5ea; color: #166534; }
+    @media (max-width: 560px) {
+      main { padding-top: 32px; }
+      .bar { flex-direction: column; }
+      .bar select { border-left: 0; border-top: 1px solid #dde1e7; }
+    }
   </style>
 </head>
 <body>
 <main>
-  <h1>Company search</h1>
-  <p class="intro">Spelling not exact? That's fine. Try a name, old name or company number.</p>
-  <input id="box" type="search" maxlength="120" aria-label="Company name or number" placeholder="e.g. manthan logistics maharashtra">
-  <div class="filters">
+  <div class="hero">
+    <div class="icons" aria-hidden="true">🏢📄🔍</div>
+    <h1>Search <span>600 companies</span>,<br>even half-remembered</h1>
+    <p class="intro">Try a name, old name or company number. Spelling needn't be exact.</p>
+  </div>
+  <div class="bar">
+    <input id="box" type="search" maxlength="120" aria-label="Company name or number" placeholder="e.g. manthan logistics">
     <select id="state" aria-label="State"><option value="">All states</option></select>
+    <button id="go" type="button">Search</button>
+  </div>
+  <div class="more">
     <select id="status-filter" aria-label="Status"><option value="">All statuses</option></select>
   </div>
   <p id="status" aria-live="polite">Loading...</p>
@@ -90,12 +108,12 @@
     if (found.length > 10) message += ", showing the first 10. Add a state or year to narrow down.";
     if (!found.length && all.length) message = `Nothing with this state, year or status, but ${all.length} without them. Try removing one.`;
     if (!all.length) message = "No match. Try fewer words, the old name, or the company number.";
-    if (!query.trim()) message = "Type a company name or number to search.";
+    if (!query.trim()) message = "";
     if ((hint.state || hint.year) && !clean(hint.text)) message = "Now add part of the company name.";
     if (hint.state || hint.year) message += ` (From your typing: ${[hint.state, hint.year].filter(Boolean).join(", ")})`;
     $("status").textContent = message;
   }
-
+  $("go").addEventListener("click", show);
   for (const id of ["box", "state", "status-filter"]) $(id).addEventListener("input", show);
 
   fetch("companies.csv")
