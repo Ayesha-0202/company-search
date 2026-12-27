@@ -7,7 +7,9 @@
 </head>
 <body>
   <h1>Company search</h1>
+  <input id="box" type="search" placeholder="Company name or number">
   <p id="status">Loading...</p>
+  <ul id="results"></ul>
 
   <script src="search.js"></script>
   <script>
@@ -26,6 +28,19 @@
         document.getElementById("status").textContent =
           "Loaded " + companies.length + " companies";
       });
+        document.getElementById("box").addEventListener("input", event => {
+      const found = findCompanies(event.target.value, companies);
+      const list = document.getElementById("results");
+      list.textContent = "";
+      for (const r of found.slice(0, 10)) {
+        const c = r.company;
+        const item = document.createElement("li");
+        item.textContent = `${c.name} | ${c.state} | ${c.incorporated.slice(0, 4)} | ${c.status} | ${c.company_number} (${r.why})`;
+        list.appendChild(item);
+      }
+      document.getElementById("status").textContent =
+        !event.target.value.trim() ? "Type to search" : found.length + " matches";
+    });
   </script>
 </body>
 </html>
