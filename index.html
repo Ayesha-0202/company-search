@@ -8,6 +8,8 @@
 <body>
   <h1>Company search</h1>
   <input id="box" type="search" placeholder="Company name or number">
+  <select id="state"><option value="">All states</option></select>
+  <select id="status-filter"><option value="">All statuses</option></select>
   <p id="status">Loading...</p>
   <p id="warning" style="background:#fff3cd;color:#111;padding:8px" hidden></p>
   <ul id="results"></ul>
@@ -15,40 +17,61 @@
   <script src="search.js"></script>
   <script>
     let companies = [];
+    const $ = id => document.getElementById(id);
+
+    // add each state or status to its dropdown once
+    function fill(select, key) {
+      for (const value of [...new Set(companies.map(c => c[key]))].sort()) {
+        select.add(new Option(value, value));
+      }
+    }
+
+    function show() {
+      const query = $("box").value;
+      const all = findCompanies(query, companies);
+      const found = all.filter(r =>
+        (!$("state").value || r.company.state === $("state").value) &&
+        (!$("status-filter").value || r.company.status === $("status-filter").value));
+
+      // warning checks all matches, so a filter cannot hide it
+      const names = new Set(all.map(r => clean(r.company.name)));
+      const clash = all.find(r => r.why.startsWith("Matched old name") && names.has(clean(r.company.old_name)));
+      $("warning").hidden = !clash;
+      if (clash) {
+        $("warning").textContent = `⚠️ Check carefully: "${clash.company.old_name}" is also the old name of ${clash.company.name} (${clash.company.state}).`;
+      }
+
+      $("results").textContent = "";
+      for (const r of found.slice(0, 10)) {
+        const c = r.company;
+        const item = document.createElement("li");
+        item.textContent = `${c.name} | ${c.state} | ${c.incorporated.slice(0, 4)} | ${c.status} | ${c.company_number} (${r.why})`;
+        $("results").appendChild(item);
+      }
+
+      let message = found.length + " matches";
+      if (found.length > 10) message += ", showing the first 10. Add more of the name or use a filter.";
+      if (!found.length && all.length) message = `Nothing with these filters, but ${all.length} matches without them. Set the filters back to "All".`;
+      if (!all.length) message = "No match. Try fewer words, the old name, or the company number.";
+      if (!query.trim()) message = "Type a company name or number to search.";
+      $("status").textContent = message;
+    }
+
+    for (const id of ["box", "state", "status-filter"]) $(id).addEventListener("input", show);
 
     fetch("companies.csv")
       .then(response => response.text())
       .then(text => {
         const lines = text.trim().split(/\r?\n/);
         const headings = lines[0].split(",");
-        // turn each line into { name: ..., state: ... }
         companies = lines.slice(1).map(line => {
           const values = line.split(",");
           return Object.fromEntries(headings.map((h, i) => [h, values[i]]));
         });
-        document.getElementById("status").textContent =
-          "Loaded " + companies.length + " companies";
+        fill($("state"), "state");
+        fill($("status-filter"), "status");
+        show();
       });
-        document.getElementById("box").addEventListener("input", event => {
-      const found = findCompanies(event.target.value, companies);
-      const list = document.getElementById("results");
-      list.textContent = "";
-      const names = new Set(found.map(r => clean(r.company.name)));
-      const clash = found.find(r => r.why.startsWith("Matched old name") && names.has(clean(r.company.old_name)));
-      const warning = document.getElementById("warning");
-      warning.hidden = !clash;
-      if (clash) {
-        warning.textContent = `⚠️ Check carefully: "${clash.company.old_name}" is also the old name of ${clash.company.name} (${clash.company.state}).`;
-      }
-      for (const r of found.slice(0, 10)) {
-        const c = r.company;
-        const item = document.createElement("li");
-        item.textContent = `${c.name} | ${c.state} | ${c.incorporated.slice(0, 4)} | ${c.status} | ${c.company_number} (${r.why})`;
-        list.appendChild(item);
-      }
-      document.getElementById("status").textContent =
-        !event.target.value.trim() ? "Type to search" : found.length + " matches";
-    });
   </script>
 </body>
 </html>
