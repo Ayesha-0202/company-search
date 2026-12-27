@@ -9,6 +9,7 @@
   <h1>Company search</h1>
   <input id="box" type="search" placeholder="Company name or number">
   <p id="status">Loading...</p>
+  <p id="warning" style="background:#fff3cd;color:#111;padding:8px" hidden></p>
   <ul id="results"></ul>
 
   <script src="search.js"></script>
@@ -32,6 +33,13 @@
       const found = findCompanies(event.target.value, companies);
       const list = document.getElementById("results");
       list.textContent = "";
+      const names = new Set(found.map(r => clean(r.company.name)));
+      const clash = found.find(r => r.why.startsWith("Matched old name") && names.has(clean(r.company.old_name)));
+      const warning = document.getElementById("warning");
+      warning.hidden = !clash;
+      if (clash) {
+        warning.textContent = `⚠️ Check carefully: "${clash.company.old_name}" is also the old name of ${clash.company.name} (${clash.company.state}).`;
+      }
       for (const r of found.slice(0, 10)) {
         const c = r.company;
         const item = document.createElement("li");
