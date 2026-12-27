@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Company search</title>
+</head>
+<body>
+  <h1>Company search</h1>
+  <p id="status">Loading...</p>
+
+  <script src="search.js"></script>
+  <script>
+    let companies = [];
+
+    fetch("companies.csv")
+      .then(response => response.text())
+      .then(text => {
+        const lines = text.trim().split(/\r?\n/);
+        const headings = lines[0].split(",");
+        // turn each line into { name: ..., state: ... }
+        companies = lines.slice(1).map(line => {
+          const values = line.split(",");
+          return Object.fromEntries(headings.map((h, i) => [h, values[i]]));
+        });
+        document.getElementById("status").textContent =
+          "Loaded " + companies.length + " companies";
+      });
+  </script>
+</body>
+</html>
