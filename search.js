@@ -25,3 +25,38 @@ function distance(a, b) {
   }
   return row[b.length];
 }
+// Does every typed word match some word in the name?
+function matchName(query, name) {
+  const words = clean(name || "").split(" ");
+  let typos = 0, partial = 0;
+  for (const q of clean(query).split(" ")) {
+    if (words.includes(q)) continue;                          // exact word
+    if (words.some(w => w.startsWith(q))) { partial++; continue; } // half-typed
+    const allowed = q.length <= 3 ? 0 : q.length <= 6 ? 1 : 2;
+    const best = Math.min(...words.map(w => distance(q, w)));
+    if (best > allowed) return null;                          // not a match
+    typos += best;
+  }
+  const extra = Math.max(0, words.length - clean(query).split(" ").length);
+  return { score: typos * 2 + partial + extra * 0.1, typos };
+}
+
+function findCompanies(query, companies) {
+  const typed = query.trim().toLowerCase();
+  if (!clean(query)) return [];
+  const results = [];
+  for (const c of companies) {
+    if (typed.length >= 5 && /\d/.test(typed) && c.company_number.toLowerCase().includes(typed)) {
+      results.push({ company: c, score: -1, why: "Matched company number" });
+      continue;
+    }
+    const now = matchName(query, c.name);
+    const old = c.old_name ? matchName(query, c.old_name) : null;
+    if (now && (!old || now.score <= old.score + 0.5)) {
+      results.push({ company: c, score: now.score, why: now.typos ? "Close spelling" : "Matched name" });
+    } else if (old) {
+      results.push({ company: c, score: old.score + 0.5, why: "Matched old name: " + c.old_name });
+    }
+  }
+  return results.sort((a, b) => a.score - b.score);
+}
