@@ -60,3 +60,19 @@ function findCompanies(query, companies) {
   }
   return results.sort((a, b) => a.score - b.score);
 }
+// Pick out a state or year typed along with the name
+function readQuery(query, states) {
+  let text = query.toLowerCase(), state = "", year = "";
+  for (const s of states) {
+    if (text.includes(s.toLowerCase())) {
+      state = s;
+      text = text.replace(s.toLowerCase(), " ");
+    }
+  }
+  const found = text.match(/\b(19|20)\d\d\b/);
+  if (found) {
+    year = found[0];
+    text = text.replace(year, " ");
+  }
+  return { text: text.trim(), state, year };
+}
