@@ -28,8 +28,11 @@
 
     function show() {
       const query = $("box").value;
-      const all = findCompanies(query, companies);
+      const hint = readQuery(query, [...new Set(companies.map(c => c.state))]);
+      const all = findCompanies(hint.text, companies);
       const found = all.filter(r =>
+        (!hint.state || r.company.state === hint.state) &&
+        (!hint.year || r.company.incorporated.startsWith(hint.year)) &&
         (!$("state").value || r.company.state === $("state").value) &&
         (!$("status-filter").value || r.company.status === $("status-filter").value));
 
@@ -54,6 +57,7 @@
       if (!found.length && all.length) message = `Nothing with these filters, but ${all.length} matches without them. Set the filters back to "All".`;
       if (!all.length) message = "No match. Try fewer words, the old name, or the company number.";
       if (!query.trim()) message = "Type a company name or number to search.";
+      if (hint.state || hint.year) message += ` (From your typing: ${[hint.state, hint.year].filter(Boolean).join(", ")})`;
       $("status").textContent = message;
     }
 
