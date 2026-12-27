@@ -57,6 +57,7 @@
       if (!found.length && all.length) message = `Nothing with these filters, but ${all.length} matches without them. Set the filters back to "All".`;
       if (!all.length) message = "No match. Try fewer words, the old name, or the company number.";
       if (!query.trim()) message = "Type a company name or number to search.";
+      if ((hint.state || hint.year) && !clean(hint.text)) message = "Now add part of the company name.";
       if (hint.state || hint.year) message += ` (From your typing: ${[hint.state, hint.year].filter(Boolean).join(", ")})`;
       $("status").textContent = message;
     }
